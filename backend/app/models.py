@@ -1,0 +1,36 @@
+from datetime import datetime, timezone
+from enum import Enum
+
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, SQLModel
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class JobStatus(str, Enum):
+    saved = "saved"
+    applied = "applied"
+    interviewing = "interviewing"
+    offer = "offer"
+    rejected = "rejected"
+
+
+class Resume(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    filename: str | None = None
+    content: str
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Job(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    title: str
+    company: str
+    description: str
+    status: JobStatus = Field(default=JobStatus.saved, index=True)
+    fit_score: int | None = None
+    analysis: dict | None = Field(default=None, sa_column=Column(JSON))
+    resume_id: int | None = Field(default=None, foreign_key="resume.id")
+    created_at: datetime = Field(default_factory=utcnow)
