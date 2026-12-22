@@ -34,3 +34,10 @@ class Job(SQLModel, table=True):
     analysis: dict | None = Field(default=None, sa_column=Column(JSON))
     resume_id: int | None = Field(default=None, foreign_key="resume.id")
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class ResumeChunk(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    resume_id: int = Field(foreign_key="resume.id", index=True)
+    text: str
+    embedding: list[float] = Field(sa_column=Column(JSON))

@@ -5,6 +5,7 @@ from app.database import get_session
 from app.models import Job, JobStatus, Resume
 from app.schemas import JobCreate, JobDetail, JobRead
 from app.services.gemini import analyze_fit
+from app.services.retrieval import find_relevant_chunks
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -15,7 +16,8 @@ def create_job(payload: JobCreate, session: Session = Depends(get_session)):
     if resume is None:
         raise HTTPException(status_code=404, detail="Resume not found")
 
-    analysis = analyze_fit(resume.content, payload.description)
+    evidence = find_relevant_chunks(session, resume.id, payload.description)
+    analysis = analyze_fit(resume.content, payload.description, evidence)
 
     job = Job(
         **payload.model_dump(),

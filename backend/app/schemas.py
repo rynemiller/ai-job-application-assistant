@@ -25,6 +25,7 @@ class FitAnalysis(BaseModel):
     missing_skills: list[str]
     strengths: list[str]
     suggestions: list[str]
+    evidence: list[str]
 
     @field_validator("fit_score")
     @classmethod
@@ -35,24 +36,24 @@ class FitAnalysis(BaseModel):
 
 
 class JobCreate(BaseModel):
-        title: str = Field(min_length=1, max_length=200)
-        company: str = Field(min_length=1, max_length=200)
-        description: str = Field(min_length=100)
-        resume_id: int
+    title: str = Field(min_length=1, max_length=200)
+    company: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=100)
+    resume_id: int
 
 
 class JobRead(BaseModel):
-        model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True)
 
-        id: int
-        title: str
-        company: str
-        status: JobStatus
-        fit_score: int | None
-        created_at: datetime
+    id: int
+    title: str
+    company: str
+    status: JobStatus
+    fit_score: int | None
+    created_at: datetime
 
 
 class JobDetail(JobRead):
-        description: str
-        analysis: FitAnalysis | None
+    description: str
+    analysis: FitAnalysis | None
 
