@@ -34,6 +34,9 @@ class Job(SQLModel, table=True):
     analysis: dict | None = Field(default=None, sa_column=Column(JSON))
     resume_id: int | None = Field(default=None, foreign_key="resume.id")
     created_at: datetime = Field(default_factory=utcnow)
+    notes: str | None = None
+    applied_at: datetime | None = None
+    tailored: dict | None=Field(default=None, sa_column=Column(JSON))
 
 
 class ResumeChunk(SQLModel, table=True):

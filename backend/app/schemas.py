@@ -56,4 +56,28 @@ class JobRead(BaseModel):
 class JobDetail(JobRead):
     description: str
     analysis: FitAnalysis | None
+    notes: str | None
+    applied_at: datetime | None
+
+
+class JobUpdate(BaseModel):
+    status: JobStatus | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class BulletRewrite(BaseModel):
+    original: str
+    rewritten: str
+    reason: str
+
+
+class TailoredResume(BaseModel):
+    bullets: list[BulletRewrite]
+    keywords_to_add: list[str]
+
+
+class JobStats(BaseModel):
+    total: int
+    by_status: dict[str, int]
+    average_fit_score: float | None
 
