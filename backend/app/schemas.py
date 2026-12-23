@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import JobStatus, AnalysisStatus
+from app.models import AnalysisStatus, JobStatus
 
 
 class ResumeCreate(BaseModel):

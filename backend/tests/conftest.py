@@ -1,6 +1,7 @@
 import os
 
 os.environ.setdefault("GEMINI_API_KEY", "test-key")
+os.environ.setdefault("APP_API_KEY", "test-api-key")
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,7 @@ from sqlmodel.pool import StaticPool
 
 from app import models  # noqa: F401
 from app.database import get_session
+from app.limiter import limiter
 from app.main import app
 from app.schemas import FitAnalysis
 
@@ -36,6 +38,8 @@ def engine():
 
 @pytest.fixture
 def client(engine, monkeypatch):
+    limiter.enabled = False
+
     def get_test_session():
         with Session(engine) as session:
             yield session
@@ -46,5 +50,5 @@ def client(engine, monkeypatch):
     monkeypatch.setattr("app.services.jobs.find_relevant_chunks", lambda *args, **kwargs: [])
     monkeypatch.setattr("app.routes.resumes.index_resume", lambda *args: 0)
 
-    yield TestClient(app)
+    yield TestClient(app, headers={"X-API-Key": "test-api-key"})
     app.dependency_overrides.clear()

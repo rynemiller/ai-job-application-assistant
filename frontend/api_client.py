@@ -1,8 +1,13 @@
 import os
+from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+APP_API_KEY = os.getenv("APP_API_KEY", "")
 TIMEOUT_SECONDS = 30
 
 
@@ -12,7 +17,13 @@ class ApiError(Exception):
 
 def _request(method: str, path: str, timeout: int = TIMEOUT_SECONDS, **kwargs):
     try:
-        response = requests.request(method, f"{BACKEND_URL}{path}", timeout=timeout, **kwargs)
+        response = requests.request(
+            method,
+            f"{BACKEND_URL}{path}",
+            timeout=timeout,
+            headers={"X-API-Key": APP_API_KEY},
+            **kwargs,
+        )
     except requests.RequestException as exc:
         raise ApiError("Cannot reach the Job Assistant API. Is the backend running?") from exc
 
