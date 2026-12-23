@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import JobStatus
+from app.models import JobStatus, AnalysisStatus
 
 
 class ResumeCreate(BaseModel):
@@ -51,6 +51,7 @@ class JobRead(BaseModel):
     status: JobStatus
     fit_score: int | None
     created_at: datetime
+    analysis_status: AnalysisStatus
 
 
 class JobDetail(JobRead):
@@ -58,6 +59,7 @@ class JobDetail(JobRead):
     analysis: FitAnalysis | None
     notes: str | None
     applied_at: datetime | None
+    analysis_error: str | None
 
 
 class JobUpdate(BaseModel):

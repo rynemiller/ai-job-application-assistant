@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlmodel import Session, col, func, select
 
 from app.database import get_session
-from app.models import Job, JobStatus, Resume, utcnow
+from app.models import AnalysisStatus, Job, JobStatus, Resume, utcnow
 from app.schemas import JobCreate, JobDetail, JobRead, JobStats, JobUpdate, TailoredResume
-from app.services.gemini import analyze_fit, tailor_bullets
+from app.services.gemini import tailor_bullets
+from app.services.jobs import run_fit_analysis
 from app.services.retrieval import find_relevant_chunks
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -17,23 +18,20 @@ def get_job_or_404(session: Session, job_id: int) -> Job:
     return job
 
 
-@router.post("", response_model=JobDetail, status_code=201)
-def create_job(payload: JobCreate, session: Session = Depends(get_session)):
-    resume = session.get(Resume, payload.resume_id)
-    if resume is None:
+@router.post("", response_model=JobDetail, status_code=202)
+def create_job(
+    payload: JobCreate,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+):
+    if session.get(Resume, payload.resume_id) is None:
         raise HTTPException(status_code=404, detail="Resume not found")
 
-    evidence = find_relevant_chunks(session, resume.id, payload.description)
-    analysis = analyze_fit(resume.content, payload.description, evidence)
-
-    job = Job(
-        **payload.model_dump(),
-        fit_score=analysis.fit_score,
-        analysis=analysis.model_dump(),
-    )
+    job = Job(**payload.model_dump())
     session.add(job)
     session.commit()
     session.refresh(job)
+    background_tasks.add_task(run_fit_analysis, job.id)
     return job
 
 
@@ -56,6 +54,23 @@ def job_stats(session: Session = Depends(get_session)):
 @router.get("/{job_id}", response_model=JobDetail)
 def get_job(job_id: int, session: Session = Depends(get_session)):
     return get_job_or_404(session, job_id)
+
+
+@router.post("/{job_id}/analyze", response_model=JobDetail, status_code=202)
+def retry_analysis(
+    job_id: int,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+):
+    job = get_job_or_404(session, job_id)
+    if job.analysis_status == AnalysisStatus.pending:
+        raise HTTPException(status_code=409, detail="Analysis already in progress")
+    job.analysis_status = AnalysisStatus.pending
+    session.add(job)
+    session.commit()
+    session.refresh(job)
+    background_tasks.add_task(run_fit_analysis, job.id)
+    return job
 
 
 @router.patch("/{job_id}", response_model=JobDetail)
