@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/rynemiller/ai-job-application-assistant/actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** postgresql://ai_job_application_assistant_user:OzVK0UjT3YfcozFF1VuhDAkF0SQXZBuT@dpg-dcm4fal9el5s73fdjva0-a/ai_job_application_assistant *(hosted on a free tier, so the first load after a period of inactivity may take up to a minute)*
+**Live demo:** [ai-job-application-assistant-1-ovq5.onrender.com](https://ai-job-application-assistant-1-ovq5.onrender.com/) *(hosted on a free tier, so the first load after a period of inactivity may take up to a minute)*
 
 An AI-powered job application assistant. Upload your resume, paste a job description, and the app scores how well you fit the role, shows which skills match and which are missing (with quotes from your resume as evidence), rewrites your resume bullets for that job, and tracks every application you send.
 
@@ -59,7 +59,7 @@ flowchart LR
 | **Ruff** | Linting |
 | **Docker & Docker Compose** | Containers for the frontend, backend and database |
 | **GitHub Actions** | CI: runs linting and tests on every push and pull request |
-| **Render** | Hosting for the backend, frontend and PostgreSQL |
+| **Render** | Hosting for the backend and frontend |
 
 ---
 
