@@ -1,7 +1,8 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlmodel import Session, col, func, select
 
 from app.database import get_session
+from app.limiter import limiter
 from app.models import AnalysisStatus, Job, JobStatus, Resume, utcnow
 from app.schemas import JobCreate, JobDetail, JobRead, JobStats, JobUpdate, TailoredResume
 from app.services.gemini import tailor_bullets
@@ -19,7 +20,9 @@ def get_job_or_404(session: Session, job_id: int) -> Job:
 
 
 @router.post("", response_model=JobDetail, status_code=202)
+@limiter.limit("10/minute")
 def create_job(
+    request: Request,
     payload: JobCreate,
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
@@ -57,7 +60,9 @@ def get_job(job_id: int, session: Session = Depends(get_session)):
 
 
 @router.post("/{job_id}/analyze", response_model=JobDetail, status_code=202)
+@limiter.limit("10/minute")
 def retry_analysis(
+    request: Request,
     job_id: int,
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
@@ -95,7 +100,13 @@ def delete_job(job_id: int, session: Session = Depends(get_session)):
 
 
 @router.post("/{job_id}/tailor", response_model=TailoredResume)
-def tailor_job(job_id: int, regenerate: bool = False, session: Session = Depends(get_session)):
+@limiter.limit("10/minute")
+def tailor_job(
+    request: Request,
+    job_id: int,
+    regenerate: bool = False,
+    session: Session = Depends(get_session),
+):
     job = get_job_or_404(session, job_id)
     if job.tailored and not regenerate:
         return job.tailored

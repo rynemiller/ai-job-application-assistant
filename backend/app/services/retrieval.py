@@ -1,20 +1,33 @@
+import logging
+
 import numpy as np
-from google.genai import types
+from google.genai import errors, types
 from sqlmodel import Session, select
 
 from app.config import settings
 from app.models import Resume, ResumeChunk
 from app.services.chunking import chunk_text
-from app.services.gemini import client
+from app.services.gemini import AIServiceError, _retry_transient, client
+
+logger = logging.getLogger(__name__)
 
 
-def embed_texts(texts: list[str], task_type: str) -> list[list[float]]:
+@_retry_transient
+def _embed(texts: list[str], task_type: str) -> list[list[float]]:
     response = client.models.embed_content(
         model=settings.embedding_model,
         contents=texts,
         config=types.EmbedContentConfig(task_type=task_type),
     )
     return [embedding.values for embedding in response.embeddings]
+
+
+def embed_texts(texts: list[str], task_type: str) -> list[list[float]]:
+    try:
+        return _embed(texts, task_type)
+    except errors.APIError as exc:
+        logger.exception("Embedding failed")
+        raise AIServiceError("The AI service could not process this text") from exc
 
 
 def index_resume(session: Session, resume: Resume) -> int:

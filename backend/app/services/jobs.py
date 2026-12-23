@@ -1,9 +1,13 @@
+import logging
+
 from sqlmodel import Session
 
 from app.database import engine
 from app.models import AnalysisStatus, Job, Resume
 from app.services.gemini import analyze_fit
 from app.services.retrieval import find_relevant_chunks
+
+logger = logging.getLogger(__name__)
 
 
 def run_fit_analysis(job_id: int) -> None:
@@ -21,6 +25,7 @@ def run_fit_analysis(job_id: int) -> None:
             job.analysis_status = AnalysisStatus.done
             job.analysis_error = None
         except Exception as exc:
+            logger.exception("Analysis failed for job %s", job_id)
             job.analysis_status = AnalysisStatus.failed
             job.analysis_error = str(exc)[:500]
 
