@@ -3,7 +3,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -12,6 +12,7 @@ from app import models  # noqa: F401  (registers the tables)
 from app.database import create_db_and_tables
 from app.limiter import limiter
 from app.routes import health, jobs, resumes
+from app.security import require_api_key
 from app.services.gemini import AIServiceError
 
 logging.basicConfig(
@@ -31,8 +32,8 @@ app = FastAPI(title="AI Job Application Assistant", version="0.1.0", lifespan=li
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(health.router)
-app.include_router(resumes.router)
-app.include_router(jobs.router)
+app.include_router(resumes.router, dependencies=[Depends(require_api_key)])
+app.include_router(jobs.router, dependencies=[Depends(require_api_key)])
 
 
 @app.exception_handler(AIServiceError)

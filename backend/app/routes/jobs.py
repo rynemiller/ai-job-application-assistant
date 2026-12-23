@@ -4,7 +4,14 @@ from sqlmodel import Session, col, func, select
 from app.database import get_session
 from app.limiter import limiter
 from app.models import AnalysisStatus, Job, JobStatus, Resume, utcnow
-from app.schemas import JobCreate, JobDetail, JobRead, JobStats, JobUpdate, TailoredResume
+from app.schemas import (
+    JobCreate,
+    JobDetail,
+    JobRead,
+    JobStats,
+    JobUpdate,
+    TailoredResume,
+)
 from app.services.gemini import tailor_bullets
 from app.services.jobs import run_fit_analysis
 from app.services.retrieval import find_relevant_chunks
